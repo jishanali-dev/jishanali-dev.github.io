@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VoiceConnect – Twilio Voice & SMS Integration</title>
+  <meta name="description" content="VoiceConnect is a developer tool for integrating Twilio Voice and SMS into web and mobile applications. Built by Jishan Ali." />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0e17;
+      --surface: #111827;
+      --surface2: #1a2234;
+      --border: #1e2d47;
+      --accent: #3b82f6;
+      --accent2: #06b6d4;
+      --green: #10b981;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Sora', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid bg */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glow */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(59,130,246,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(10,14,23,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.85); }
+    }
+
+    .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+    .nav-links a {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(16,185,129,0.1);
+      color: var(--green);
+      border: 1px solid rgba(16,185,129,0.3);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 6rem 2rem 4rem;
+      text-align: center;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent2);
+      background: rgba(6,182,212,0.08);
+      border: 1px solid rgba(6,182,212,0.2);
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 600;
+      line-height: 1.2;
+      margin-bottom: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 540px;
+      margin: 0 auto 2.5rem;
+      font-weight: 300;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(59,130,246,0.3);
+    }
+    .btn-primary:hover { background: #2563eb; box-shadow: 0 0 30px rgba(59,130,246,0.5); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* TERMINAL */
+    .terminal-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto 5rem;
+      padding: 0 2rem;
+    }
+
+    .terminal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .terminal-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .terminal-body {
+      padding: 1.25rem 1.5rem;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    .t-line { display: flex; gap: 10px; }
+    .t-prompt { color: var(--green); flex-shrink: 0; }
+    .t-cmd { color: var(--text); }
+    .t-out { color: var(--muted); padding-left: 20px; }
+    .t-key { color: var(--accent2); }
+    .t-val { color: #a78bfa; }
+    .t-str { color: #f59e0b; }
+    .t-comment { color: #475569; }
+
+    /* STATS */
+    .stats {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 5rem;
+    }
+
+    .stat {
+      background: var(--bg);
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 500;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* FEATURES */
+    .section {
+      position: relative;
+      z-index: 1;
+      max-width: 1000px;
+      margin: 0 auto 5rem;
+      padding: 0 2rem;
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-bottom: 2.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .feat {
+      background: var(--surface);
+      padding: 1.75rem;
+      transition: background 0.2s;
+    }
+    .feat:hover { background: var(--surface2); }
+
+    .feat-icon {
+      font-size: 22px;
+      margin-bottom: 1rem;
+    }
+
+    .feat h3 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .feat p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* CODE TABS */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tab-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 7px 16px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .code-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.9;
+      overflow-x: auto;
+    }
+    .code-panel.active { display: block; }
+
+    .kw { color: #93c5fd; }
+    .fn { color: #6ee7b7; }
+    .str { color: #fcd34d; }
+    .cm { color: #475569; }
+    .num { color: #f9a8d4; }
+
+    /* STACK */
+    .stack-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stack-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .stack-pill:hover { border-color: var(--accent); }
+    .stack-pill .emoji { font-size: 16px; }
+
+    /* ABOUT */
+    .about-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .about-info h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .about-info .role {
+      font-size: 13px;
+      color: var(--accent2);
+      font-family: var(--mono);
+      margin-bottom: 0.75rem;
+    }
+
+    .about-info p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 1rem;
+    }
+
+    .about-links { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .about-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--accent);
+      background: rgba(59,130,246,0.08);
+      border: 1px solid rgba(59,130,246,0.2);
+      padding: 4px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .about-link:hover { background: rgba(59,130,246,0.15); }
+
+    /* STATUS */
+    .status-bar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      padding: 1.5rem 2rem;
+      border-top: 1px solid var(--border);
+      margin-top: 4rem;
+      flex-wrap: wrap;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2rem;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Animations */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.6s ease forwards;
+    }
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+
+    @media (max-width: 600px) {
+      nav { padding: 1rem; }
+      .nav-links { gap: 0.75rem; }
+      .about-card { flex-direction: column; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    VoiceConnect
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#code">Docs</a>
+    <a href="#about">Developer</a>
+    <span class="nav-badge">v1.0 — dev</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag fade-up">
+    ⚡ Powered by Twilio APIs
+  </div>
+  <h1 class="fade-up delay-1">
+    Voice & SMS integration<br/><span>made simple</span>
+  </h1>
+  <p class="fade-up delay-2">
+    VoiceConnect is a Node.js developer toolkit for integrating Twilio Voice and SMS into web and mobile applications — outbound calls, OTP verification, webhooks, and more.
+  </p>
+  <div class="hero-btns fade-up delay-3">
+    <a href="https://github.com/kaiffiene/VoiceConnect" target="_blank" class="btn btn-primary">
+      ↗ View on GitHub
+    </a>
+    <a href="#code" class="btn btn-outline">
+      &lt;/&gt; See code
+    </a>
+  </div>
+</section>
+
+<!-- TERMINAL -->
+<div class="terminal-wrap fade-up delay-4">
+  <div class="terminal">
+    <div class="terminal-header">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+      <span class="terminal-title">voiceconnect — node index.js</span>
+    </div>
+    <div class="terminal-body">
+      <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">node index.js</span></div>
+      <div class="t-line"><span class="t-out" style="color:var(--green)">✓ VoiceConnect running on port 3000</span></div>
+      <div class="t-line"><span class="t-out" style="color:var(--green)">✓ Twilio client initialized</span></div>
+      <div class="t-line"><span class="t-out" style="color:var(--green)">✓ Webhook routes ready at /webhook/sms and /webhook/voice</span></div>
+      <br/>
+      <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">curl -X POST http://localhost:3000/send-sms \</span></div>
+      <div class="t-line"><span class="t-out">  -d '<span class="t-key">"to"</span>:<span class="t-str">"+91XXXXXXXXXX"</span>, <span class="t-key">"msg"</span>:<span class="t-str">"Your OTP is 4821"</span>'</span></div>
+      <br/>
+      <div class="t-line"><span class="t-out" style="color:var(--accent2)">{</span></div>
+      <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"status"</span>: <span class="t-str">"queued"</span>,</span></div>
+      <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"sid"</span>: <span class="t-str">"SMxxxxxxxxxxxxxxxxxxxxxx"</span>,</span></div>
+      <div class="t-line"><span class="t-out">&nbsp;&nbsp;<span class="t-key">"to"</span>: <span class="t-str">"+91XXXXXXXXXX"</span></span></div>
+      <div class="t-line"><span class="t-out" style="color:var(--accent2)">}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <span class="stat-num">4</span>
+    <span class="stat-label">Core modules</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">REST</span>
+    <span class="stat-label">API based</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">OTP</span>
+    <span class="stat-label">Verify support</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">Node.js</span>
+    <span class="stat-label">Runtime</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-label">What it does</div>
+  <div class="section-title">Core capabilities</div>
+  <div class="features-grid">
+    <div class="feat">
+      <div class="feat-icon">📞</div>
+      <h3>Outbound Voice Calls</h3>
+      <p>Trigger voice calls programmatically using Twilio Voice API with custom TwiML responses and call recording.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">💬</div>
+      <h3>Transactional SMS</h3>
+      <p>Send OTP codes, order confirmations, appointment reminders and system alerts with delivery status tracking.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🔗</div>
+      <h3>Webhook Handler</h3>
+      <p>Receive and process incoming calls and messages via Express.js endpoints with automatic TwiML replies.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🔐</div>
+      <h3>OTP Verification</h3>
+      <p>Phone number verification flow using Twilio Verify — send and check codes with a clean 2-step API.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CODE -->
+<section class="section" id="code">
+  <div class="section-label">Developer docs</div>
+  <div class="section-title">Quick start</div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('sms', this)">send-sms.js</button>
+    <button class="tab-btn" onclick="showTab('call', this)">make-call.js</button>
+    <button class="tab-btn" onclick="showTab('otp', this)">verify-otp.js</button>
+    <button class="tab-btn" onclick="showTab('webhook', this)">webhook.js</button>
+  </div>
+
+  <div class="code-panel active" id="panel-sms">
+<span class="cm">// Send a transactional SMS</span>
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).config();
+<span class="kw">const</span> twilio = <span class="kw">require</span>(<span class="str">'twilio'</span>);
+<span class="kw">const</span> client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+
+<span class="kw">async function</span> <span class="fn">sendSMS</span>(to, message) {
+  <span class="kw">const</span> msg = <span class="kw">await</span> client.messages.create({
+    body: message,
+    from: process.env.TWILIO_PHONE_NUMBER,
+    to: to
+  });
+  console.log(<span class="str">`SMS sent — SID: <span class="kw">${msg.sid}</span>`</span>);
+  <span class="kw">return</span> msg.sid;
+}
+
+<span class="fn">sendSMS</span>(<span class="str">'+91XXXXXXXXXX'</span>, <span class="str">'Your OTP is 4821. Valid for 5 minutes.'</span>);
+  </div>
+
+  <div class="code-panel" id="panel-call">
+<span class="cm">// Make an outbound voice call</span>
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).config();
+<span class="kw">const</span> twilio = <span class="kw">require</span>(<span class="str">'twilio'</span>);
+<span class="kw">const</span> client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+
+<span class="kw">async function</span> <span class="fn">makeCall</span>(to, twimlUrl) {
+  <span class="kw">const</span> call = <span class="kw">await</span> client.calls.create({
+    url: twimlUrl,
+    from: process.env.TWILIO_PHONE_NUMBER,
+    to: to
+  });
+  console.log(<span class="str">`Call initiated — SID: <span class="kw">${call.sid}</span>`</span>);
+  <span class="kw">return</span> call.sid;
+}
+
+<span class="fn">makeCall</span>(<span class="str">'+91XXXXXXXXXX'</span>, <span class="str">'https://kaiffiene.github.io/twiml.xml'</span>);
+  </div>
+
+  <div class="code-panel" id="panel-otp">
+<span class="cm">// Send & verify OTP using Twilio Verify</span>
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).config();
+<span class="kw">const</span> twilio = <span class="kw">require</span>(<span class="str">'twilio'</span>);
+<span class="kw">const</span> client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+<span class="kw">const</span> SERVICE = process.env.TWILIO_VERIFY_SID;
+
+<span class="cm">// Step 1 — Send OTP</span>
+<span class="kw">async function</span> <span class="fn">sendOTP</span>(phone) {
+  <span class="kw">const</span> v = <span class="kw">await</span> client.verify.v2.services(SERVICE)
+    .verifications.create({ to: phone, channel: <span class="str">'sms'</span> });
+  <span class="kw">return</span> v.status; <span class="cm">// 'pending'</span>
+}
+
+<span class="cm">// Step 2 — Check OTP</span>
+<span class="kw">async function</span> <span class="fn">checkOTP</span>(phone, code) {
+  <span class="kw">const</span> r = <span class="kw">await</span> client.verify.v2.services(SERVICE)
+    .verificationChecks.create({ to: phone, code });
+  <span class="kw">return</span> r.status === <span class="str">'approved'</span>;
+}
+  </div>
+
+  <div class="code-panel" id="panel-webhook">
+<span class="cm">// Handle incoming SMS and voice webhooks</span>
+<span class="kw">const</span> express = <span class="kw">require</span>(<span class="str">'express'</span>);
+<span class="kw">const</span> twilio = <span class="kw">require</span>(<span class="str">'twilio'</span>);
+<span class="kw">const</span> router = express.Router();
+
+router.post(<span class="str">'/sms'</span>, (req, res) => {
+  <span class="kw">const</span> { Body, From } = req.body;
+  console.log(<span class="str">`SMS from <span class="kw">${From}</span>: <span class="kw">${Body}</span>`</span>);
+  <span class="kw">const</span> twiml = <span class="kw">new</span> twilio.twiml.MessagingResponse();
+  twiml.message(<span class="str">'Message received. Thank you!'</span>);
+  res.type(<span class="str">'text/xml'</span>).send(twiml.toString());
+});
+
+router.post(<span class="str">'/voice'</span>, (req, res) => {
+  <span class="kw">const</span> twiml = <span class="kw">new</span> twilio.twiml.VoiceResponse();
+  twiml.say({ voice: <span class="str">'alice'</span> }, <span class="str">'Hello! Please leave a message after the beep.'</span>);
+  twiml.record({ maxLength: <span class="num">30</span> });
+  res.type(<span class="str">'text/xml'</span>).send(twiml.toString());
+});
+  </div>
+</section>
+
+<!-- STACK -->
+<section class="section">
+  <div class="section-label">Built with</div>
+  <div class="section-title">Tech stack</div>
+  <div class="stack-grid">
+    <div class="stack-pill"><span class="emoji">🟢</span> Node.js</div>
+    <div class="stack-pill"><span class="emoji">⚡</span> Twilio Voice API</div>
+    <div class="stack-pill"><span class="emoji">💬</span> Twilio SMS API</div>
+    <div class="stack-pill"><span class="emoji">🔐</span> Twilio Verify</div>
+    <div class="stack-pill"><span class="emoji">🚂</span> Express.js</div>
+    <div class="stack-pill"><span class="emoji">🔗</span> Webhooks</div>
+    <div class="stack-pill"><span class="emoji">🌐</span> REST APIs</div>
+    <div class="stack-pill"><span class="emoji">📦</span> dotenv</div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section" id="about">
+  <div class="section-label">Developer</div>
+  <div class="section-title">About</div>
+  <div class="about-card">
+    <div class="avatar">JA</div>
+    <div class="about-info">
+      <h3>Jishan Ali</h3>
+      <div class="role">Independent Developer · VoIP & Communication Systems</div>
+      <p>I build Voice and SMS communication tools for web and mobile applications using Twilio APIs. VoiceConnect is my open-source toolkit for freelance projects where clients need reliable communication features — OTP verification, outbound calls, and transactional messaging.</p>
+      <div class="about-links">
+        <a class="about-link" href="https://www.linkedin.com/in/jishan-ali-8618a124a" target="_blank">↗ LinkedIn</a>
+        <a class="about-link" href="https://github.com/kaiffiene/VoiceConnect" target="_blank">↗ GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-item"><div class="status-dot"></div> Project: Active development</div>
+  <div class="status-item"><div class="status-dot"></div> Twilio: Integrated</div>
+  <div class="status-item"><div class="status-dot"></div> Voice + SMS: Operational</div>
+</div>
+
+<footer>
+  © 2026 Jishan Ali · VoiceConnect · Built with Twilio APIs
+</footer>
+
+<script>
+  function showTab(name, el) {
+    document.querySelectorAll('.code-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    el.classList.add('active');
+  }
+</script>
+
+</body>
+</html>
